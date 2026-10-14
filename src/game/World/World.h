@@ -613,6 +613,7 @@ class World
 
         void InitWeeklyQuestResetTime();
         void ResetWeeklyQuests();
+        void InitAutoRestartTime();
 
 #ifdef BUILD_METRICS
         void GeneratePacketMetrics(); // thread safe due to atomics
@@ -643,6 +644,12 @@ class World
 
         uint32 m_NextMaintenanceDate;
         uint32 m_MaintenanceTimeChecker;
+
+        // ServerAutoShutdown.* - scheduled daily/weekly server restart, computed once at startup
+        // by InitAutoRestartTime(). Index 0 = ServerAutoShutdown.Time, 1 = ServerAutoShutdown.Time2.
+        // 0 means that slot is disabled (not configured, invalid, or already fired this run).
+        time_t m_NextAutoRestartPreAnnounce[2];
+        uint32 m_AutoRestartAnnounceSeconds[2];
 
         time_t m_startTime;
         time_t m_gameTime;
