@@ -29,6 +29,7 @@
 #include "WaypointMovementGenerator.h"
 #include "Maps/MapPersistentStateMgr.h"
 #include "Globals/ObjectMgr.h"
+#include "Globals/ObjectAccessor.h"
 #include "World/World.h"
 #include "Anticheat/Anticheat.hpp"
 
@@ -158,8 +159,15 @@ void WorldSession::HandleMoveWorldportAckOpcode()
     }
     else
         GetPlayer()->Relocate(loc.coord_x, loc.coord_y, loc.coord_z, loc.orientation);
-    auto lambda = [this, loc, old_loc, mEntry, mInstance](Map* map)
+    auto lambda = [this, playerGuid = GetPlayer()->GetObjectGuid(), loc, old_loc, mEntry, mInstance](Map* map)
     {
+        // This lambda is queued on the map when the transport is not there yet and runs on a later
+        // map update. The player (most often a bot) may have logged out by then, together with its
+        // session, so look the player up again before "this" is used.
+        Player* player = ObjectAccessor::FindPlayer(playerGuid, false);
+        if (!player || player->GetSession() != this)
+            return;
+
         if (GenericTransport* transport = map->GetTransport(GetPlayer()->m_teleportTransport))
         {
             if (transport->GetMapId() == loc.mapid)
