@@ -28,6 +28,7 @@
 #include "Globals/ObjectMgr.h"
 #include "Maps/MapWorkers.h"
 #include "BattleGround/BattleGroundMgr.h"
+#include "MotionGenerators/MoveMap.h"
 #include <future>
 
 #define CLASS_LOCK MaNGOS::ClassLevelLockable<MapManager, std::recursive_mutex>
@@ -93,6 +94,14 @@ void MapManager::CreateContinents()
 {
     std::vector<std::future<void>> futures;
     uint32 continents[] = { 0, 1 };
+
+    // Load the navmeshes before the parallel start below: MMapManager keeps them in a plain
+    // std::unordered_map, and two threads inserting into it at once crash the server on startup.
+    MMAP::MMapManager* mmap = MMAP::MMapFactory::createOrGetMMapManager();
+    if (mmap->IsEnabled())
+        for (auto id : continents)
+            mmap->loadMapInstance(sWorld.GetDataPath(), id, 0);
+
     for (auto id : continents)
     {
         Map* m = new WorldMap(id, i_gridCleanUpDelay, 0);
