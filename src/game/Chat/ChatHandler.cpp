@@ -17,6 +17,7 @@
  */
 
 #include "Common.h"
+#include "Config/Config.h"
 #include "Log/Log.h"
 #include "Server/WorldPacket.h"
 #include "Server/WorldSession.h"
@@ -83,6 +84,34 @@ bool WorldSession::CheckChatMessage(std::string& msg, bool addon/* = false*/)
         }
     }
     return true;
+}
+
+// Общие каналы в отдельный файл для доски Хранителя (25.12.2026). GameChatLogFile в mangosd.conf, пусто: выключено.
+// Строка того же вида, что у AzerothCore, её читает ServerTools/keeper_collect.py.
+static void LogChannelChat(Player const* player, std::string const& channel, std::string const& msg)
+{
+    static std::string const path = []
+    {
+        std::string file = sConfig.GetStringDefault("GameChatLogFile", "");
+        if (file.empty())
+            return file;
+        std::string dir = sConfig.GetStringDefault("LogsDir", "");
+        if (!dir.empty() && dir.back() != '/' && dir.back() != '\\')
+            dir.append("/");
+        return dir + file;
+    }();
+
+    if (path.empty() || msg.find('\n') != std::string::npos)
+        return;
+
+    if (FILE* file = fopen(path.c_str(), "a"))
+    {
+        char stamp[20];
+        time_t const now = time(nullptr);
+        strftime(stamp, sizeof(stamp), "%Y-%m-%d_%H:%M:%S", localtime(&now));
+        fprintf(file, "%s Player %s tells channel %s: %s\n", stamp, player->GetName(), channel.c_str(), msg.c_str());
+        fclose(file);
+    }
 }
 
 void WorldSession::HandleMessagechatOpcode(WorldPacket& recv_data)
@@ -617,6 +646,9 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recv_data)
                 if (Channel* chn = cMgr->GetChannel(channel, _player))
                 {
                     chn->Say(_player, msg.c_str(), lang);
+
+                    if (lang != LANG_ADDON)
+                        LogChannelChat(_player, channel, msg);
 
                     if (lang != LANG_ADDON && (chn->HasFlag(Channel::ChannelFlags::CHANNEL_FLAG_GENERAL) || chn->IsStatic()))
                         m_anticheat->Channel(msg);
