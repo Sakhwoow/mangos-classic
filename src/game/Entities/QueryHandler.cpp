@@ -16,6 +16,7 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+#include "Chat/ChatBridge.h"
 #include "Common.h"
 #include "Tools/Language.h"
 #include "Database/DatabaseEnv.h"
@@ -114,6 +115,23 @@ void WorldSession::HandleNameQueryOpcode(WorldPacket& recv_data)
 
         if (!result.second)
             return;
+    }
+
+    // an outside source of a chat line (ChatBridge) is not a character
+    std::string sourceName;
+    if (ChatBridge::GetSourceName(guid, sourceName))
+    {
+        CharacterNameQueryResponse response;
+        response.guid = guid;
+        response.name = sourceName;
+        response.race = 1;
+        response.classid = 1;
+
+        if (m_sessionState != WORLD_SESSION_STATE_READY)
+            m_offlineNameResponses.push_back(response);
+        else
+            SendNameQueryResponse(response);
+        return;
     }
 
     Player* pChar = sObjectMgr.GetPlayer(guid);

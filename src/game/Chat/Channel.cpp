@@ -17,6 +17,7 @@
  */
 
 #include "Chat/Channel.h"
+#include "ChatBridge.h"
 #include "Globals/ObjectMgr.h"
 #include "World/World.h"
 #include "Social/SocialMgr.h"
@@ -596,6 +597,7 @@ void Channel::Say(Player* player, const char* text, uint32 lang)
         return;
 
     ObjectGuid guid = player->GetObjectGuid();
+    uint32 const originalLang = lang;
 
     if (!IsOn(guid))
     {
@@ -660,7 +662,10 @@ void Channel::Say(Player* player, const char* text, uint32 lang)
     if (silenced)
         player->GetSession()->SendPacket(data);
     else
+    {
         SendMessage(data, (moderator ? ObjectGuid() : guid));
+        ChatBridge::RelayGameMessage(player, this, text, originalLang);
+    }
 }
 
 void Channel::Invite(Player* player, const char* targetName)

@@ -22,6 +22,7 @@
 
 #include "World/World.h"
 #include "Database/DatabaseEnv.h"
+#include "Chat/ChatBridge.h"
 #include "Config/Config.h"
 #include "Platform/Define.h"
 #include "SystemConfig.h"
@@ -1668,6 +1669,9 @@ void World::Update(uint32 diff)
 
     // execute callbacks from sql queries that were queued recently
     UpdateResultQueue();
+
+    ///- Lines of the outside chats into General (ChatBridge)
+    ChatBridge::Update(diff);
 
     ///- Erase corpses once every 20 minutes
     if (m_timers[WUPDATE_CORPSES].Passed())

@@ -157,6 +157,7 @@ class Channel
         inline bool IsPublic() const { return (IsConstant() || IsStatic()); }
         std::string GetPassword() const { return m_password; }
         size_t GetNumPlayers() const { return m_players.size(); }
+        void GetMemberGuids(std::vector<ObjectGuid>& guids) const { for (auto const& member : m_players) guids.push_back(member.first); }
         uint8 GetFlags() const { return m_flags; }
         bool HasFlag(uint8 flag) const { return (m_flags & flag) != 0; }
 
