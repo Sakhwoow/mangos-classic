@@ -278,6 +278,10 @@ void AuctionHouseMgr::LoadAuctionItems()
         uint32 item_guid        = fields[11].GetUInt32();
         uint32 item_template    = fields[12].GetUInt32();
 
+        // auctions that share an item join the same item row: the item is loaded once and LoadAuctions keeps the newest of them
+        if (GetAItem(item_guid))
+            continue;
+
         ItemPrototype const* proto = ObjectMgr::GetItemPrototype(item_template);
 
         if (!proto)
@@ -326,7 +330,7 @@ void AuctionHouseMgr::LoadAuctions()
     }
 
     //                                            0  1       2        3             4          5                     6         7           8    9       10      11       12
-    queryResult = CharacterDatabase.Query("SELECT id,houseid,itemguid,item_template,item_count,item_randompropertyid,itemowner,buyoutprice,time,buyguid,lastbid,startbid,deposit FROM auction");
+    queryResult = CharacterDatabase.Query("SELECT id,houseid,itemguid,item_template,item_count,item_randompropertyid,itemowner,buyoutprice,time,buyguid,lastbid,startbid,deposit FROM auction ORDER BY id DESC");
     if (!queryResult)
     {
         BarGoLink bar(1);
@@ -336,6 +340,8 @@ void AuctionHouseMgr::LoadAuctions()
     }
 
     BarGoLink bar(AuctionCount);
+
+    std::unordered_set<uint32> auctionedItems;              // items of the auctions loaded so far
 
     do
     {
@@ -367,6 +373,15 @@ void AuctionHouseMgr::LoadAuctions()
         {
             auction->DeleteFromDB();
             sLog.outError("Auction %u has not a existing item : %u, deleted", auction->Id, auction->itemGuidLow);
+            delete auction;
+            continue;
+        }
+
+        // an item is in one auction at most: rows come newest first, so an older row of the same item belongs to an auction that is over
+        if (!auctionedItems.insert(auction->itemGuidLow).second)
+        {
+            auction->DeleteFromDB();
+            sLog.outError("Auction %u has the item %u of a newer auction, deleted", auction->Id, auction->itemGuidLow);
             delete auction;
             continue;
         }
@@ -419,6 +434,48 @@ void AuctionHouseMgr::LoadAuctions()
 
     sLog.outString(">> Loaded %u auctions", AuctionCount);
     sLog.outString();
+}
+
+void AuctionHouseMgr::RemovePlayerAuctions(ObjectGuid playerGuid)
+{
+    uint32 const lowGuid = playerGuid.GetCounter();
+
+    for (AuctionHouseObject& house : mAuctions)
+    {
+        std::vector<AuctionEntry*> owned;
+        for (auto const& entry : house.GetAuctions())
+        {
+            AuctionEntry* auction = entry.second;
+            if (auction->owner == lowGuid)
+            {
+                owned.push_back(auction);
+            }
+            else if (auction->bidder == lowGuid)
+            {
+                // the bid goes with the character: the auction goes on as if nobody had bid
+                auction->bidder = 0;
+                auction->bid = 0;
+                CharacterDatabase.PExecute("UPDATE auction SET buyguid = '0', lastbid = '0' WHERE id = '%u'", auction->Id);
+            }
+        }
+
+        for (AuctionEntry* auction : owned)
+        {
+            if (auction->bidder)                            // the last bidder gets the bid back
+                WorldSession::SendAuctionCancelledToBidderMail(auction);
+
+            if (Item* item = GetAItem(auction->itemGuidLow))
+            {
+                RemoveAItem(auction->itemGuidLow);
+                item->FSetState(ITEM_REMOVED);
+                item->SaveToDB();                           // deletes the item and its database rows
+            }
+
+            auction->DeleteFromDB();
+            house.RemoveAuction(auction->Id);
+            delete auction;
+        }
+    }
 }
 
 void AuctionHouseMgr::AddAItem(Item* it)
@@ -623,7 +680,10 @@ void AuctionHouseObject::BuildListAuctionItems(WorldPacket& data, Player* player
             if (quality != 0xffffffff && proto->Quality < quality)
                 continue;
 
-            if (levelmin != 0x00 && (proto->RequiredLevel < levelmin || (levelmax != 0x00 && proto->RequiredLevel > levelmax)))
+            if (levelmin != 0x00 && proto->RequiredLevel < levelmin)
+                continue;
+
+            if (levelmax != 0x00 && proto->RequiredLevel > levelmax)
                 continue;
 
             if (usable != 0x00)
@@ -739,10 +799,23 @@ uint32 AuctionEntry::GetAuctionCut() const
     return uint32(auctionHouseEntry->cutPercent * bid * sWorld.getConfig(CONFIG_FLOAT_RATE_AUCTION_CUT) / 100.0f);
 }
 
-/// the sum of outbid is (1% from current bid)*5, if bid is very small, it is 1c
+/// the minimal outbid is 0 without a bid, else 5% of the bid rounded down to a multiple of 5 below 100 and to two significant digits above, and at least 1c
 uint32 AuctionEntry::GetAuctionOutBid() const
 {
-    uint32 outbid = (bid / 100) * 5;
+    if (!bid)
+        return 0;
+
+    uint32 outbid = bid / 20;
+    if (outbid < 100)
+        outbid -= outbid % 5;
+    else
+    {
+        uint32 unit = 1;
+        while (outbid / unit >= 100)
+            unit *= 10;
+        outbid -= outbid % unit;
+    }
+
     if (!outbid)
         outbid = 1;
     return outbid;
@@ -773,7 +846,7 @@ void AuctionEntry::AuctionBidWinning(Player* newbidder)
     CharacterDatabase.BeginTransaction();
     this->DeleteFromDB();
     if (newbidder)
-        newbidder->SaveInventoryAndGoldToDB();
+        newbidder->SaveGoldToDB();                          // only the money changes: the auction row must not depend on the rest of the save
     CharacterDatabase.CommitTransaction();
 
     delete this;
@@ -787,6 +860,9 @@ bool AuctionEntry::UpdateBid(uint32 newbid, Player* newbidder /*=nullptr*/)
     if (buyout && newbid > buyout)
         newbid = buyout;
 
+    uint32 oldBidder = 0;
+    uint32 oldBid = 0;
+
     if (newbidder && newbidder->GetGUIDLow() == bidder)
     {
         newbidder->ModifyMoney(-int32(newbid - bid));
@@ -796,8 +872,8 @@ bool AuctionEntry::UpdateBid(uint32 newbid, Player* newbidder /*=nullptr*/)
         if (newbidder)
             newbidder->ModifyMoney(-int32(newbid));
 
-        if (bidder)                                     // return money to old bidder if present
-            WorldSession::SendAuctionOutbiddedMail(this);
+        oldBidder = bidder;
+        oldBid = bid;
     }
 
     bidder = newbidder ? newbidder->GetGUIDLow() : 0;
@@ -806,6 +882,8 @@ bool AuctionEntry::UpdateBid(uint32 newbid, Player* newbidder /*=nullptr*/)
 #ifdef ENABLE_MODULES
     sModuleMgr.OnUpdateBid(this, newbidder, newbid);
 #endif
+    if (oldBidder)                                          // return money to old bidder if present, and tell him the new bid
+        WorldSession::SendAuctionOutbiddedMail(this, oldBidder, oldBid);
 
     if ((newbid < buyout) || (buyout == 0))                 // bid
     {
@@ -816,7 +894,7 @@ bool AuctionEntry::UpdateBid(uint32 newbid, Player* newbidder /*=nullptr*/)
         CharacterDatabase.BeginTransaction();
         CharacterDatabase.PExecute("UPDATE auction SET buyguid = '%u', lastbid = '%u' WHERE id = '%u'", bidder, bid, Id);
         if (newbidder)
-            newbidder->SaveInventoryAndGoldToDB();
+            newbidder->SaveGoldToDB();                      // only the money changes: the auction row must not depend on the rest of the save
         CharacterDatabase.CommitTransaction();
         return true;
     }

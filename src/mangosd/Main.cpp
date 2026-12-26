@@ -28,16 +28,16 @@
 #include "Master.h"
 #include "SystemConfig.h"
 #include "AuctionHouseBot/AuctionHouseBot.h"
-#include "PlayerBot/config.h"
 
 #include <openssl/opensslv.h>
 #include <openssl/crypto.h>
 #include <openssl/provider.h>
+#include <cm/paths/Paths.h>
+#include <filesystem>
 #include <openssl/err.h>
 
 #include <boost/program_options.hpp>
 #include <boost/version.hpp>
-#include <boost/filesystem.hpp>
 
 #include <iostream>
 #include <string>
@@ -48,6 +48,9 @@
 
 #ifdef _WIN32
 #include "Platform/ServiceWin32.h"
+#ifdef _MSC_VER
+#include "Platform/WheatyExceptionReport.h"
+#endif
 char serviceName[] = "mangosd";
 char serviceLongName[] = "MaNGOS world service";
 char serviceDescription[] = "Massive Network Game Object Server";
@@ -72,15 +75,12 @@ uint32 realmID;                                             ///< Id of the realm
 /// Launch the mangos server
 int main(int argc, char* argv[])
 {
-    std::string auctionBotConfig, configFile, playerBotConfig, aiPlayerBotConfig, serviceParameter;
+    std::string auctionBotConfig, configFile, aiPlayerBotConfig, serviceParameter;
 
     boost::program_options::options_description desc("Allowed options");
     desc.add_options()
     ("ahbot,a", boost::program_options::value<std::string>(&auctionBotConfig), "ahbot configuration file")
     ("config,c", boost::program_options::value<std::string>(&configFile)->default_value(_MANGOSD_CONFIG), "configuration file")
-#ifdef BUILD_DEPRECATED_PLAYERBOT
-    ("playerbot,p", boost::program_options::value<std::string>(&playerBotConfig)->default_value(_D_PLAYERBOT_CONFIG), "playerbot configuration file")
-#endif
 #ifdef ENABLE_PLAYERBOTS
     ("aiplayerbot,p", boost::program_options::value<std::string>(&aiPlayerBotConfig)->default_value(_D_AIPLAYERBOT_CONFIG), "aiplayerbot configuration file")
 #endif
@@ -123,14 +123,9 @@ int main(int argc, char* argv[])
     if (vm.count("ahbot"))
         sAuctionHouseBot.SetConfigFileName(auctionBotConfig);
 
-#ifdef BUILD_DEPRECATED_PLAYERBOT
-    if (vm.count("playerbot"))
-        _PLAYERBOT_CONFIG = playerBotConfig;
-#endif
-
 #ifdef ENABLE_PLAYERBOTS
     if (vm.count("aiplayerbot"))
-        _PLAYERBOT_CONFIG = aiPlayerBotConfig;
+        _D_AIPLAYERBOT_CONFIG = aiPlayerBotConfig;
 #endif
 
 #ifdef _WIN32                                                // windows service command need execute before config read
@@ -160,12 +155,17 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+#if defined(_WIN32) && defined(_MSC_VER)
+    WheatyExceptionReport::SetLogsDir(sConfig.GetStringDefault("LogsDir").c_str());
+#endif
+
 #ifndef _WIN32                                               // posix daemon commands need apply after config read
     if (vm.count("s"))
     {
         switch (::tolower(serviceParameter[0]))
         {
             case 'r':
+                // before the first use of sLog: its threads would not follow
                 startDaemon();
                 break;
             case 's':
@@ -189,13 +189,14 @@ int main(int argc, char* argv[])
     sLog.outString("Built on %s at %s", __DATE__, __TIME__);
     sLog.outString("Built for %s", _ENDIAN_PLATFORM);
     sLog.outString("Using commit hash(%s) committed on %s", REVISION_ID, REVISION_DATE);
-    sLog.outString("Using configuration file %s.", configFile.c_str());
+    sLog.outString("Using configuration file %s.", sConfig.GetFilename().c_str());
 
     DETAIL_LOG("%s (Library: %s)", OPENSSL_VERSION_TEXT, OpenSSL_version(OPENSSL_VERSION));
     // Load OpenSSL 3.0+ providers
 #ifdef _WIN32
-    // For bundled OpenSSL library
-    OSSL_PROVIDER_set_default_search_path(nullptr, boost::filesystem::current_path().string().c_str());
+    // For bundled OpenSSL library: in the current folder, or beside this program
+    std::filesystem::path const legacyModule = std::filesystem::absolute(cm::paths::find("legacy.dll"));
+    OSSL_PROVIDER_set_default_search_path(nullptr, legacyModule.parent_path().string().c_str());
 #endif
     OSSL_PROVIDER* openssl_legacy = OSSL_PROVIDER_load(nullptr, "legacy");
     if (!openssl_legacy)

@@ -159,6 +159,7 @@ GroupQueueInfo* BattleGroundQueueItem::AddGroup(ObjectGuid leader, AddGroupToQue
     queueInfo->bgTypeId = bgTypeId;
     queueInfo->bgBracketId = bracketId;
     queueInfo->isInvitedToBgInstanceGuid = 0;
+    queueInfo->invitedBgTypeId = BATTLEGROUND_TYPE_NONE;
     queueInfo->mapId = groupInfo.mapId;
     queueInfo->clientInstanceId = groupInfo.clientInstanceId;
     queueInfo->joinTime = WorldTimer::getMSTime();
@@ -365,8 +366,18 @@ void BattleGroundQueueItem::RemovePlayer(BattleGroundQueue& queue, ObjectGuid gu
     // if invited to bg, and should decrease invited count, then do it
     if (decreaseInvitedCount && group->isInvitedToBgInstanceGuid)
     {
-        if (BattleGroundInQueueInfo* bgInstance = queue.GetFreeSlotInstance(group->bgTypeId, group->isInvitedToBgInstanceGuid))
+        if (BattleGroundInQueueInfo* bgInstance = queue.GetFreeSlotInstance(group->invitedBgTypeId, group->isInvitedToBgInstanceGuid))
             bgInstance->DecreaseInvitedCount(group->groupTeam);
+        else
+        {
+            // the instance is no longer listed, e.g. it has ended: lower the count of the battleground itself
+            sWorld.GetMessager().AddMessage([instanceId = group->isInvitedToBgInstanceGuid, bgTypeId = group->invitedBgTypeId, team = group->groupTeam](World* /*world*/)
+            {
+                if (BattleGround* bg = sBattleGroundMgr.GetBattleGround(instanceId, bgTypeId))
+                    if (uint32 count = bg->GetInvitedCount(team))
+                        bg->SetInvitedCount(team, count - 1);
+            });
+        }
     }
 
     // remove player queue info
@@ -431,6 +442,7 @@ bool BattleGroundQueueItem::InviteGroupToBg(GroupQueueInfo& groupInfo, BattleGro
         // not yet invited
         // set invitation
         groupInfo.isInvitedToBgInstanceGuid = queueInfo.GetInstanceId();
+        groupInfo.invitedBgTypeId = queueInfo.GetTypeId();
         groupInfo.mapId = queueInfo.GetMapId();
         groupInfo.clientInstanceId = queueInfo.GetClientInstanceId();
         BattleGroundTypeId bgTypeId = queueInfo.GetTypeId();
@@ -718,18 +730,18 @@ bool BattleGroundQueueItem::CheckSkirmishForSameFaction(BattleGroundBracketId br
     // store last ginfo pointer
     GroupQueueInfo* ginfo = m_selectionPools[teamIdx].selectedGroups.back();
     // set itr_team to group that was added to selection pool latest
-    GroupsQueueType::iterator itr_team = m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + teamIdx].begin();
-    for (; itr_team != m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + teamIdx].end(); ++itr_team)
+    GroupsQueueType::iterator itr_team = m_queuedGroups[bracketId][static_cast<uint8>(BG_QUEUE_NORMAL_ALLIANCE) + static_cast<uint8>(teamIdx)].begin();
+    for (; itr_team != m_queuedGroups[bracketId][static_cast<uint8>(BG_QUEUE_NORMAL_ALLIANCE) + static_cast<uint8>(teamIdx)].end(); ++itr_team)
         if (ginfo == *itr_team)
             break;
 
-    if (itr_team == m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + teamIdx].end())
+    if (itr_team == m_queuedGroups[bracketId][static_cast<uint8>(BG_QUEUE_NORMAL_ALLIANCE) + static_cast<uint8>(teamIdx)].end())
         return false;
 
     GroupsQueueType::iterator itr_team2 = itr_team;
     ++itr_team2;
     // invite players to other selection pool
-    for (; itr_team2 != m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + teamIdx].end(); ++itr_team2)
+    for (; itr_team2 != m_queuedGroups[bracketId][static_cast<uint8>(BG_QUEUE_NORMAL_ALLIANCE) + static_cast<uint8>(teamIdx)].end(); ++itr_team2)
     {
         // if selection pool is full then break;
         if (!(*itr_team2)->isInvitedToBgInstanceGuid && !m_selectionPools[otherTeamIdx].AddGroup(*itr_team2, minPlayersPerTeam, 0))
@@ -746,16 +758,16 @@ bool BattleGroundQueueItem::CheckSkirmishForSameFaction(BattleGroundBracketId br
         (*itr)->groupTeam = otherTeamId;
 
         // add team to other queue
-        m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + otherTeamIdx].push_front(*itr);
+        m_queuedGroups[bracketId][static_cast<uint8>(BG_QUEUE_NORMAL_ALLIANCE) + static_cast<uint8>(otherTeamIdx)].push_front(*itr);
 
         // remove team from old queue
         GroupsQueueType::iterator itr2 = itr_team;
         ++itr2;
-        for (; itr2 != m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + teamIdx].end(); ++itr2)
+        for (; itr2 != m_queuedGroups[bracketId][static_cast<uint8>(BG_QUEUE_NORMAL_ALLIANCE) + static_cast<uint8>(teamIdx)].end(); ++itr2)
         {
             if (*itr2 == *itr)
             {
-                m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + teamIdx].erase(itr2);
+                m_queuedGroups[bracketId][static_cast<uint8>(BG_QUEUE_NORMAL_ALLIANCE) + static_cast<uint8>(teamIdx)].erase(itr2);
                 break;
             }
         }
@@ -813,8 +825,6 @@ void BattleGroundQueueItem::Update(BattleGroundQueue& queue, BattleGroundTypeId 
 
             if (!queueInfo.HasFreeSlots())
             {
-                // remove BG from BGFreeSlotQueue
-                queueItems.erase(itr);
                 sWorld.GetMessager().AddMessage([instanceId = queueInfo.instanceId, typeId = queueInfo.bgTypeId](World* /*world*/)
                 {
                     if (BattleGround* bg = sBattleGroundMgr.GetBattleGround(instanceId, typeId))
@@ -822,6 +832,8 @@ void BattleGroundQueueItem::Update(BattleGroundQueue& queue, BattleGroundTypeId 
                         bg->RemovedFromBgFreeSlotQueue(false);
                     }
                 });                
+                // remove BG from BGFreeSlotQueue, this destroys queueInfo so it is done last
+                queueItems.erase(itr);
             }
         }
     }

@@ -41,8 +41,7 @@ ConfVersion=2024020101
 #        Default:
 #                ---MYSQL---
 #                    hostname;port;username;password;database
-#                    .;somenumber;username;password;database - use named pipes at Windows
-#                        Named pipes: mySQL required adding "enable-named-pipe" to [mysqld] section my.ini
+#                        The hostname is always reached over TCP, localhost included
 #                    .;/path/to/unix_socket;username;password;database - use Unix sockets at Unix/Linux
 #                ---PGSQL---
 #                    hostname;port;username;password;database
@@ -145,6 +144,11 @@ Spawns.ZoneArea = 0
 #        Load active creatures that have ExtraFlags CREATURE_EXTRA_FLAG_ACTIVE or movementType WAYPOINT_MOTION_TYPE
 #        This will allow creatures having these conditions to update their grid without any player around. Useful for running in debug mode.
 #        Default: True
+#
+#    Specials.Active
+#        Load specials - large, gigantic, infinite npcs, and update them and waypointing at all times even when no active object is near.
+#        Only loads the one grid they are in, unlike active, which loads visibility grid around them. Default should be true, but due to performance is opt-in.
+#        Default: False
 #
 #    GridCleanUpDelay
 #        Grid clean up delay (in milliseconds)
@@ -256,6 +260,7 @@ MaxOverspeedPings = 2
 GridUnload = 1
 LoadAllGridsOnMaps = ""
 Autoload.Active = 1
+Specials.Active = 0
 GridCleanUpDelay = 300000
 MapUpdateInterval = 100
 ChangeWeatherInterval = 600000
@@ -280,6 +285,37 @@ MaxWhoListReturns = 49
 
 ###################################################################################################################
 # SERVER LOGGING
+#
+#    LogAppend
+#        Append the new log entries to the same log file instead of clearing/overwriting it at every server start.
+#        Only with LogKeepDays = 0: otherwise the entries of a day are always kept.
+#        Default: 0 - Clear/Overwrite
+#                 1 - Append
+#
+#    LogKeepDays
+#        A new log file every day, kept for this number of days. Server.log is the file of the day; at midnight, or at the
+#        next start, it is renamed to Server_YYYY-MM-DD.log, and the ones that are too old are deleted.
+#        Not for CharLogFile, GmLogFile and RaLogFile, which are kept in one file.
+#        Default: 7 - a week
+#                 0 - one file, never renamed
+#
+#    LogMaxSize
+#        The size a log file can reach, in megabytes. Then its oldest lines are removed to make room for the new ones.
+#        With LogKeepDays, the file of each day can have this size.
+#        Not for CharLogFile, GmLogFile and RaLogFile, where nothing is removed.
+#        Default: 50
+#                 0 - no limit
+#
+#    LogFilterFiles
+#        Log filters that have a file of their own, by name, separated by spaces. The file gets everything the filter is
+#        about, whatever LogLevel, LogFileLevel and the filter show elsewhere.
+#        To look into a problem, not to be left on: some write a lot, several hundred lines per second for combat and
+#        spell_cast, even without a player.
+#        Names: transport_moves, creature_moves, visibility_changes, weather, player_stats, sql_text,
+#               player_moves, periodic_effects, ai_and_movegens, damage, combat, spell_cast,
+#               pathfinding, map_loading, event_ai_dev, db_scripts_dev, conditions
+#        Default: ""                  - none
+#                 "spell_cast combat" - spell_cast.log and combat.log
 #
 #    LogSQL
 #        Enable logging of GM commands - all SQL code will be written to a log file
@@ -332,9 +368,10 @@ MaxWhoListReturns = 49
 #    LogFilter_DbStrictedCheck
 #    LogFilter_SQLText
 #    LogFilter_Pathfinding
-#    LogFilter_MapsLoading
+#    LogFilter_MapLoading
 #    LogFilter_EventAiDev
 #    LogFilter_DbScriptDev
+#    LogFilter_Conditions
 #        Log filters (active by default - meaning: the filter is active, hence the log is not displayed)
 #        Default: 1 - not include with any log level
 #                 0 - include in log if log level permit
@@ -414,6 +451,10 @@ MaxWhoListReturns = 49
 #
 ###################################################################################################################
 
+LogAppend = 0
+LogKeepDays = 7
+LogMaxSize = 50
+LogFilterFiles = ""
 LogSQL = 1
 PidFile = ""
 LogLevel = 1
@@ -428,9 +469,10 @@ LogFilter_VisibilityChanges = 1
 LogFilter_Weather = 1
 LogFilter_DbStrictedCheck = 1
 LogFilter_Pathfinding = 1
-LogFilter_MapsLoading = 1
+LogFilter_MapLoading = 1
 LogFilter_EventAiDev = 1
 LogFilter_DbScriptDev = 1
+LogFilter_Conditions = 1
 LogFilter_PeriodicAffects = 0
 LogFilter_PlayerMoves = 1
 LogFilter_SQLText = 1
@@ -989,10 +1031,10 @@ TalentsInspecting = 1
 #                 0 (not show)
 #
 #    Corpse.AllowAllItemsShowInMasterLoot
-#        In master loot mode every one can see the loot content under or over treshold
-#        Only the master loot can still distrube it
-#                 1 (show)
-#        Default: 0 (not show)
+#        In master loot mode the other group members can see the items over the loot threshold
+#        Only the master looter can distribute them
+#        Default: 1 (show)
+#                 0 (not show)
 #
 #    Corpse.Decay.NORMAL
 #    Corpse.Decay.RARE
@@ -1423,7 +1465,8 @@ Visibility.AIRelocationNotifyDelay = 1000
 #    SkillChance.Yellow
 #    SkillChance.Green
 #    SkillChance.Grey
-#        Skill chance values (0..100)
+#        Skill chance values (0..100) of the gathering skills (herbalism, mining, skinning, lockpicking)
+#        Crafting skills do not use them: 100 up to the yellow level of the recipe, then down to 0 at its grey level
 #        Default: 100-75-25-0
 #
 #    SkillChance.MiningSteps
@@ -1648,13 +1691,21 @@ LFG.MatchmakingTimer = 600
 #
 #    Network.TcpNodelay
 #        TCP Nagle algorithm setting
-#        Default: 0 (enable Nagle algorithm, less traffic, more latency)
-#                 1 (TCP_NO_DELAY, disable Nagle algorithm, more traffic but less latency)
+#                 0 (enable Nagle algorithm, less traffic, more latency)
+#        Default: 1 (TCP_NO_DELAY, disable Nagle algorithm, more traffic but less latency)
 #
 #    Network.KickOnBadPacket
 #        Kick player on bad packet format.
 #        Default: 0 - do not kick
 #                 1 - kick
+#
+#    Network.PacketCooldowns
+#        Client opcodes dropped without answer when they come again before the given delay since the
+#        last accepted one, as OPCODE_NAME:milliseconds separated by spaces. Read at startup only.
+#        Names are case-sensitive; an empty value limits nothing.
+#        Retail answers a /who (CMSG_WHO) at most once every 5 seconds.
+#        Default: "CMSG_WHO:5000 CMSG_WHOIS:5000"
+#        Example: "CMSG_WHO:5000 CMSG_WHOIS:5000 CMSG_INSPECT:5000" (also limits inspection)
 #
 ###################################################################################################################
 
@@ -1663,6 +1714,7 @@ Network.OutKBuff = -1
 Network.OutUBuff = 65536
 Network.TcpNodelay = 1
 Network.KickOnBadPacket = 0
+Network.PacketCooldowns = "CMSG_WHO:5000 CMSG_WHOIS:5000"
 
 ###################################################################################################################
 # CONSOLE, REMOTE ACCESS AND SOAP

@@ -388,11 +388,11 @@ void Spell::EffectDummy(SpellEffectIndex eff_idx)
                 }
                 case 8344:                                  // Gnomish Universal Remote (ItemID: 7506)
                 {
-                    if (m_CastItem && unitTarget)
+                    if (GetCastItem() && unitTarget)
                     {
                         // 8345 - Control the machine | 8346 = Malfunction the machine (root) | 8347 = Taunt/enrage the machine
                         const uint32 spell_list[3] = { 8345, 8346, 8347 };
-                        m_caster->CastSpell(unitTarget, spell_list[urand(0, 2)], TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                        m_caster->CastSpell(unitTarget, spell_list[urand(0, 2)], TRIGGERED_OLD_TRIGGERED, GetCastItem());
                     }
 
                     return;
@@ -446,7 +446,7 @@ void Spell::EffectDummy(SpellEffectIndex eff_idx)
                 }
                 case 13006:                                 // Gnomish Shrink Ray (ItemID: 10716)
                 {
-                    if (unitTarget && m_CastItem)
+                    if (unitTarget && GetCastItem())
                     {
                         uint32 roll = urand(0, 99);
                         // These rates are hella random; someone feel free to correct them
@@ -468,28 +468,28 @@ void Spell::EffectDummy(SpellEffectIndex eff_idx)
                 }
                 case 13120:                                 // Net-O-Matic
                 {
-                    if (unitTarget && m_CastItem)
+                    if (unitTarget && GetCastItem())
                     {
                         uint32 roll = urand(0, 99);
                         if (roll < 2)                           // 2% for 30 sec self root (off-like chance unknown)
-                            m_caster->CastSpell(unitTarget, 16566, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(unitTarget, 16566, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                         else if (roll < 4)                      // 2% for 20 sec root, charge to target (off-like chance unknown)
-                            m_caster->CastSpell(unitTarget, 13119, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(unitTarget, 13119, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                         else                                    // normal root
-                            m_caster->CastSpell(unitTarget, 13099, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(unitTarget, 13099, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                     }
 
                     return;
                 }
                 case 13180:                                 // Gnomish Mind Control Cap (ItemID: 10726)
                 {
-                    if (unitTarget && m_CastItem)
+                    if (unitTarget && GetCastItem())
                     {
                         uint32 roll = urand(0, 9);
                         if (roll == 1 && unitTarget->GetTypeId() == TYPEID_PLAYER)
-                            unitTarget->CastSpell(m_caster, 13181, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            unitTarget->CastSpell(m_caster, 13181, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                         else if (roll)
-                            m_caster->CastSpell(unitTarget, 13181, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(unitTarget, 13181, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                     }
 
                     return;
@@ -525,19 +525,19 @@ void Spell::EffectDummy(SpellEffectIndex eff_idx)
                     {
                         uint32 roll = urand(0, 99);
                         if (roll < 25)                          // Fireball (25% chance)
-                            m_caster->CastSpell(unitTarget, 15662, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(unitTarget, 15662, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                         else if (roll < 50)                     // Frostbolt (25% chance)
-                            m_caster->CastSpell(unitTarget, 11538, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(unitTarget, 11538, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                         else if (roll < 70)                     // Chain Lighting (20% chance)
-                            m_caster->CastSpell(unitTarget, 21179, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(unitTarget, 21179, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                         else if (roll < 85)                     // Enveloping Winds (15% chance)
-                            m_caster->CastSpell(unitTarget, 25189, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(unitTarget, 25189, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                         else if (roll < 90)                     // Summon Felhund minion (5% chance)
-                            m_caster->CastSpell(m_caster, 14642, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(m_caster, 14642, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                         else if (roll < 97)                     // Polymorph (7% to target, 10% chance total)
-                            m_caster->CastSpell(unitTarget, 14621, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(unitTarget, 15534, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                         else                                    // Polymorph (3% to self, backfire, 10% chance total)
-                            m_caster->CastSpell(m_caster, 14621, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                            m_caster->CastSpell(m_caster, 14621, TRIGGERED_OLD_TRIGGERED, GetCastItem());
                     }
 
                     return;
@@ -686,7 +686,7 @@ void Spell::EffectDummy(SpellEffectIndex eff_idx)
                                 // Chose this route so that whole proc system doesnt have to run
                                 // IDs are in reverse order because its more likely someone will have max rank
                                 float chance = 0.f;
-                                uint32 entrapmentIDs[] = { 19388 , 19387, 19184 };
+                                uint32 entrapmentIDs[] = { 19390, 19389, 19388, 19387, 19184 };
                                 for (uint32 spellId : entrapmentIDs)
                                     if (SpellAuraHolder* holder = m_caster->GetSpellAuraHolder(spellId))
                                     {
@@ -881,29 +881,29 @@ void Spell::EffectDummy(SpellEffectIndex eff_idx)
                 }
                 case 23074:                                 // Arcanite Dragonling
                 {
-                    if (m_CastItem)
-                        m_caster->CastSpell(m_caster, 19804, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                    if (GetCastItem())
+                        m_caster->CastSpell(m_caster, 19804, TRIGGERED_OLD_TRIGGERED, GetCastItem());
 
                     return;
                 }
                 case 23075:                                 // Mithril Mechanical Dragonling
                 {
-                    if (m_CastItem)
-                        m_caster->CastSpell(m_caster, 12749, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                    if (GetCastItem())
+                        m_caster->CastSpell(m_caster, 12749, TRIGGERED_OLD_TRIGGERED, GetCastItem());
 
                     return;
                 }
                 case 23076:                                 // Mechanical Dragonling
                 {
-                    if (m_CastItem)
-                        m_caster->CastSpell(m_caster, 4073, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                    if (GetCastItem())
+                        m_caster->CastSpell(m_caster, 4073, TRIGGERED_OLD_TRIGGERED, GetCastItem());
 
                     return;
                 }
                 case 23133:                                 // Gnomish Battle Chicken
                 {
-                    if (m_CastItem)
-                        m_caster->CastSpell(m_caster, 13166, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                    if (GetCastItem())
+                        m_caster->CastSpell(m_caster, 13166, TRIGGERED_OLD_TRIGGERED, GetCastItem());
 
                     return;
                 }
@@ -1168,7 +1168,6 @@ void Spell::EffectDummy(SpellEffectIndex eff_idx)
                     if (unitTarget && unitTarget->GetEntry() == 15302)
                     {
                         ((Creature*)unitTarget)->ForcedDespawn();
-                        ((Creature*)unitTarget)->RemoveFromWorld();
                     }
 
                     return;
@@ -1471,18 +1470,21 @@ void Spell::EffectDummy(SpellEffectIndex eff_idx)
         {
             if (m_spellInfo->SpellFamilyFlags & uint64(0x0000000000200000)) // Flametongue Weapon Proc, Ranks
             {
-                if (m_CastItem)
+                if (Item* castItem = GetCastItem())
                 {
-                    // found spelldamage coefficients of 0.381% per 0.1 speed and 15.244 per 4.0 speed
-                    // but own calculation say 0.385 gives at most one point difference to published values
-                    int32 bonusDamage = m_caster->SpellBaseDamageBonusDone(GetSpellSchoolMask(m_spellInfo))
-                                        + unitTarget->SpellBaseDamageBonusTaken(GetSpellSchoolMask(m_spellInfo));
-                    // Does Amplify Magic/Dampen Magic influence flametongue? If not, the above addition must be removed.
-                    float weaponSpeed = float(m_CastItem->GetProto()->Delay) / float(IN_MILLISECONDS);
-                    bonusDamage = m_caster->SpellBonusWithCoeffs(m_spellInfo, eff_idx, 0, bonusDamage, 0, false); // apply spell coeff
-                    int32 totalDamage = (damage * 0.01 * weaponSpeed) + bonusDamage;
+                    // the attack spell adds the spell damage bonus through its bonus coefficient
+                    // ranks learned below level 20 have their own attack spell, whose bonus coefficient includes the low level penalty
+                    uint32 attackSpellId;
+                    switch (m_spellInfo->Id)
+                    {
+                        case 8026: attackSpellId = 29469; break;    // Rank 1
+                        case 8028: attackSpellId = 29470; break;    // Rank 2
+                        default:   attackSpellId = 10444; break;
+                    }
+                    float weaponSpeed = float(castItem->GetProto()->Delay) / float(IN_MILLISECONDS);
+                    int32 totalDamage = damage * 0.01 * weaponSpeed;
 
-                    m_caster->CastCustomSpell(unitTarget, 10444, &totalDamage, nullptr, nullptr, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                    m_caster->CastCustomSpell(unitTarget, attackSpellId, &totalDamage, nullptr, nullptr, TRIGGERED_OLD_TRIGGERED, castItem);
                 }
                 else
                     sLog.outError("Spell::EffectDummy: spell %i requires cast Item", m_spellInfo->Id);
@@ -1492,11 +1494,11 @@ void Spell::EffectDummy(SpellEffectIndex eff_idx)
 
             if (m_spellInfo->SpellFamilyFlags & uint64(0x0000000400000000)) // Flametongue Totem Proc, Ranks
             {
-                if (m_CastItem) // Does not scale with gear
+                if (Item* castItem = GetCastItem()) // Does not scale with gear
                 {
-                    float weaponSpeed = float(m_CastItem->GetProto()->Delay) / float(IN_MILLISECONDS);
-                    int32 totalDamage = (damage * 0.01f * weaponSpeed * (m_CastItem->GetEnchantmentModifier() + 100.f) / 100.f);
-                    m_caster->CastCustomSpell(unitTarget, 16368, &totalDamage, nullptr, nullptr, TRIGGERED_OLD_TRIGGERED, m_CastItem);
+                    float weaponSpeed = float(castItem->GetProto()->Delay) / float(IN_MILLISECONDS);
+                    int32 totalDamage = (damage * 0.01f * weaponSpeed * (castItem->GetEnchantmentModifier() + 100.f) / 100.f);
+                    m_caster->CastCustomSpell(unitTarget, 16368, &totalDamage, nullptr, nullptr, TRIGGERED_OLD_TRIGGERED, castItem);
                 }
                 else
                     sLog.outError("Spell::EffectDummy: spell %i requires cast Item", m_spellInfo->Id);
@@ -1639,7 +1641,7 @@ void Spell::EffectTriggerSpell(SpellEffectIndex effIndex)
         }
     }
 
-    caster->CastSpell(targets, spellInfo, TRIGGERED_OLD_TRIGGERED, m_CastItem, nullptr, m_originalCasterGUID, m_spellInfo);
+    caster->CastSpell(targets, spellInfo, TRIGGERED_OLD_TRIGGERED, GetCastItem(), nullptr, m_originalCasterGUID, m_spellInfo);
 }
 
 void Spell::EffectTriggerMissileSpell(SpellEffectIndex effect_idx)
@@ -1662,7 +1664,7 @@ void Spell::EffectTriggerMissileSpell(SpellEffectIndex effect_idx)
         return;
     }
 
-    if (m_CastItem)
+    if (GetCastItem())
         DEBUG_FILTER_LOG(LOG_FILTER_SPELL_CAST, "WORLD: cast Item spellId - %i", spellInfo->Id);
 
     SpellCastTargets targets;
@@ -1677,7 +1679,7 @@ void Spell::EffectTriggerMissileSpell(SpellEffectIndex effect_idx)
         targets.setGOTarget(gameObjTarget);
     else if (spellInfo->EffectImplicitTargetA[0] != TARGET_LOCATION_CASTER_DEST) // TODO: Add a proper filling mechanism
         targets.setDestination(m_targets.m_destPos.x, m_targets.m_destPos.y, m_targets.m_destPos.z);
-    m_caster->CastSpell(targets, spellInfo, TRIGGERED_OLD_TRIGGERED, m_CastItem, nullptr, m_originalCasterGUID, m_spellInfo);
+    m_caster->CastSpell(targets, spellInfo, TRIGGERED_OLD_TRIGGERED, GetCastItem(), nullptr, m_originalCasterGUID, m_spellInfo);
 }
 
 void Spell::EffectTeleportUnits(SpellEffectIndex eff_idx)
@@ -1697,10 +1699,13 @@ void Spell::EffectTeleportUnits(SpellEffectIndex eff_idx)
     float orientation = m_targets.m_destPos.o;
     if (orientation == 0.f) // not filled in spell targeting
     {
-        if (m_caster != unitTarget)
-            orientation = position.GetAngle(m_caster->GetPositionX(), m_caster->GetPositionY());
-        else
+        // another unit faces the caster, or takes its facing when put on its very spot (no angle from there)
+        if (m_caster == unitTarget)
             orientation = unitTarget->GetOrientation();
+        else if (position.x == m_caster->GetPositionX() && position.y == m_caster->GetPositionY())
+            orientation = m_caster->GetOrientation();
+        else
+            orientation = position.GetAngle(m_caster->GetPositionX(), m_caster->GetPositionY());
     }
 
     // Teleport
@@ -1743,7 +1748,7 @@ void Spell::EffectApplyAura(SpellEffectIndex eff_idx)
 
     DEBUG_FILTER_LOG(LOG_FILTER_SPELL_CAST, "Spell: Aura is: %u", m_spellInfo->EffectApplyAuraName[eff_idx]);
 
-    Aura* aur = CreateAura(m_spellInfo, eff_idx, &damage, &m_currentBasePoints[eff_idx], m_spellAuraHolder, unitTarget, caster, m_CastItem, GetScriptValue());
+    Aura* aur = CreateAura(m_spellInfo, eff_idx, &damage, &m_currentBasePoints[eff_idx], m_spellAuraHolder, unitTarget, caster, GetCastItem(), GetScriptValue());
     m_spellAuraHolder->AddAura(aur, eff_idx);
 }
 
@@ -1823,9 +1828,6 @@ void Spell::EffectPowerBurn(SpellEffectIndex eff_idx)
 
     new_damage = int32(new_damage * multiplier);
     m_damagePerEffect[eff_idx] = CalculateSpellEffectDamage(unitTarget, new_damage, m_damageDoneMultiplier[eff_idx], eff_idx);
-
-    // should use here effect POWER_DRAIN because POWER_BURN is not implemented on client
-    m_spellLog.AddLog(uint32(SPELL_EFFECT_POWER_DRAIN), unitTarget->GetObjectGuid(), new_damage, uint32(powertype), multiplier);
 }
 
 void Spell::EffectHeal(SpellEffectIndex eff_idx)
@@ -2004,7 +2006,7 @@ bool Spell::DoCreateItem(SpellEffectIndex /*eff_idx*/, uint32 itemtype, bool rep
 
         // if not created by another reason from full inventory or unique items amount limitation
         if (reportError)
-            player->SendEquipError(msg, nullptr, nullptr, newitemid);
+            player->SendEquipError(msg, nullptr, nullptr, 0, newitemid);
         return false;
     }
 
@@ -2072,7 +2074,7 @@ void Spell::EffectPersistentAA(SpellEffectIndex eff_idx)
     if (eff_idx == EFFECT_INDEX_0 && IsChanneledSpell(m_spellInfo))
     {
         m_caster->SetChannelObject(dynObj);
-        m_caster->SendForcedObjectUpdate();
+        // m_caster->SendForcedObjectUpdate();
     }
 }
 
@@ -2268,6 +2270,9 @@ void Spell::EffectOpenLock(SpellEffectIndex eff_idx)
         if (Unit* owner = gameObjTarget->GetOwner())
             player->SetOutOfCombatWithVictim(owner);
 
+        if (!gameObjTarget->KeepsLockWhenOpened())
+            gameObjTarget->RemoveFlag(GAMEOBJECT_FLAGS, GO_FLAG_LOCKED);
+
         SendLoot(gameObjTarget->GetObjectGuid(), LOOT_SKINNING, LockType(m_spellInfo->EffectMiscValue[eff_idx]));
         m_spellLog.AddLog(uint32(SPELL_EFFECT_OPEN_LOCK), gameObjTarget->GetObjectGuid());
     }
@@ -2281,21 +2286,19 @@ void Spell::EffectSummonChangeItem(SpellEffectIndex eff_idx)
     Player* player = static_cast<Player*>(m_caster);
 
     // applied only to using item
-    if (!m_CastItem)
+    Item* oldItem = GetCastItem();
+    if (!oldItem)
         return;
 
     // ... only to item in own inventory/bank/equip_slot
-    if (m_CastItem->GetOwnerGuid() != player->GetObjectGuid())
+    if (oldItem->GetOwnerGuid() != player->GetObjectGuid())
         return;
 
     uint32 newitemid = m_spellInfo->EffectItemType[eff_idx];
     if (!newitemid)
         return;
 
-    Item* oldItem = m_CastItem;
-
-    if (m_CastItem)
-        m_CastItem->SetUsedInSpell(false);
+    oldItem->SetUsedInSpell(false);
 
     // prevent crash at access and unexpected charges counting with item update queue corrupt
     ClearCastItem();
@@ -2336,7 +2339,7 @@ void Spell::EffectApplyAreaAura(SpellEffectIndex eff_idx)
     if (!unitTarget || !unitTarget->IsAlive())
         return;
 
-    Aura* aura = CreateAura(m_spellInfo, eff_idx, &damage, &m_currentBasePoints[eff_idx], m_spellAuraHolder, unitTarget, m_caster, m_CastItem, GetScriptValue());
+    Aura* aura = CreateAura(m_spellInfo, eff_idx, &damage, &m_currentBasePoints[eff_idx], m_spellAuraHolder, unitTarget, m_caster, GetCastItem(), GetScriptValue());
     m_spellAuraHolder->AddAura(aura, eff_idx);
 }
 
@@ -2373,7 +2376,7 @@ void Spell::EffectSummon(SpellEffectIndex eff_idx)
 
     Map* map = m_caster->GetMap();
     uint32 pet_number = sObjectMgr.GeneratePetNumber();
-    if (!spawnCreature->Create(map->GenerateLocalLowGuid(HIGHGUID_PET), pos, cInfo, pet_number))
+    if (!spawnCreature->Create(map->GenerateLocalLowGuid(HIGHGUID_PET, pet_number), pos, cInfo, pet_number))
     {
         sLog.outErrorDb("Spell::EffectSummon: can't create creature with entry %u for spell %u", cInfo->Entry, m_spellInfo->Id);
         delete spawnCreature;
@@ -2881,9 +2884,9 @@ void Spell::EffectSummonGuardian(SpellEffectIndex eff_idx)
         }
     }
     // level of pet summoned using engineering item based at engineering skill level
-    else if (m_CastItem)
+    else if (Item* castItem = GetCastItem())
     {
-        ItemPrototype const* proto = m_CastItem->GetProto();
+        ItemPrototype const* proto = castItem->GetProto();
         if (proto && proto->RequiredSkill == SKILL_ENGINEERING && proto->InventoryType == INVTYPE_TRINKET)
         {
             uint16 skill202 = ((Player*)m_caster)->GetSkillValue(SKILL_ENGINEERING);
@@ -2929,7 +2932,7 @@ void Spell::EffectSummonGuardian(SpellEffectIndex eff_idx)
 
         Map* map = m_caster->GetMap();
         uint32 pet_number = sObjectMgr.GeneratePetNumber();
-        if (!spawnCreature->Create(map->GenerateLocalLowGuid(HIGHGUID_PET), pos, cInfo, pet_number))
+        if (!spawnCreature->Create(map->GenerateLocalLowGuid(HIGHGUID_PET, pet_number), pos, cInfo, pet_number))
         {
             sLog.outError("Spell::DoSummonGuardian: can't create creature entry %u for spell %u.", pet_entry, m_spellInfo->Id);
             delete spawnCreature;
@@ -3289,7 +3292,7 @@ void Spell::EffectSummonPet(SpellEffectIndex eff_idx)
 
     Map* map = m_caster->GetMap();
     uint32 pet_number = sObjectMgr.GeneratePetNumber();
-    if (!NewSummon->Create(map->GenerateLocalLowGuid(HIGHGUID_PET), pos, cInfo, pet_number))
+    if (!NewSummon->Create(map->GenerateLocalLowGuid(HIGHGUID_PET, pet_number), pos, cInfo, pet_number))
     {
         delete NewSummon;
         return;
@@ -3634,7 +3637,7 @@ void Spell::EffectSummonObjectWild(SpellEffectIndex eff_idx)
         m_caster->GetClosePoint(x, y, z, DEFAULT_WORLD_OBJECT_SIZE);
 
     Map* map = target->GetMap();
-    uint32 lowGuid = map->GenerateLocalLowGuid(HIGHGUID_GAMEOBJECT);
+    uint32 lowGuid = map->GenerateLocalLowGuid(HIGHGUID_GAMEOBJECT, gameobject_id);
     if (!pGameObj->Create(lowGuid, lowGuid, gameobject_id, map,
                           x, y, z, target->GetOrientation()))
     {
@@ -3693,6 +3696,7 @@ void Spell::EffectScriptEffect(SpellEffectIndex eff_idx)
                     return;
                 }
                 case 10101:                                 // Knock Away variants
+                case 11902:
                 case 18103:
                 case 18670:
                 case 18813:
@@ -3720,6 +3724,7 @@ void Spell::EffectScriptEffect(SpellEffectIndex eff_idx)
                         case 18103:                                 // Backhand - Doctor Theolen Krastinov 11261
                         case 22920:                                 // Arcane Blast - Prince Tortheldrin 11486
                         case 10101:
+                        case 11902:
                             pct = -100;
                             break;
                     }
@@ -4156,9 +4161,18 @@ void Spell::EffectScriptEffect(SpellEffectIndex eff_idx)
             {
                 if (!unitTarget || !unitTarget->IsAlive())
                     return;
+                // ranks learned below level 20 heal through their own spell, whose bonus coefficient includes the low level penalty
+                uint32 healSpellId;
+                switch (m_spellInfo->Id)
+                {
+                    case 635: healSpellId = 19982; break;   // Rank 1
+                    case 639: healSpellId = 19981; break;   // Rank 2
+                    case 647: healSpellId = 19980; break;   // Rank 3
+                    default:  healSpellId = 19968; break;
+                }
                 int32 heal = damage;
                 int32 spellid = m_spellInfo->Id;            // send main spell id as basepoints for not used effect
-                m_caster->CastCustomSpell(unitTarget, 19968, &heal, &spellid, nullptr, TRIGGERED_IGNORE_GCD | TRIGGERED_IGNORE_CURRENT_CASTED_SPELL | TRIGGERED_HIDE_CAST_IN_COMBAT_LOG | TRIGGERED_INSTANT_CAST);
+                m_caster->CastCustomSpell(unitTarget, healSpellId, &heal, &spellid, nullptr, TRIGGERED_IGNORE_GCD | TRIGGERED_IGNORE_CURRENT_CASTED_SPELL | TRIGGERED_HIDE_CAST_IN_COMBAT_LOG | TRIGGERED_INSTANT_CAST);
             }
             // Flash of Light
             else if (m_spellInfo->SpellIconID  == 242)
@@ -4221,7 +4235,7 @@ void Spell::EffectAddComboPoints(SpellEffectIndex /*eff_idx*/)
     if (damage <= 0)
         return;
 
-    ((Player*)m_caster)->AddComboPoints(unitTarget, damage);
+    ((Player*)m_caster)->AddComboPoints(unitTarget, damage, m_spellInfo);
 }
 
 void Spell::EffectDuel(SpellEffectIndex eff_idx)
@@ -4261,7 +4275,7 @@ void Spell::EffectDuel(SpellEffectIndex eff_idx)
     float y = (m_caster->GetPositionY() + unitTarget->GetPositionY()) * 0.5f;
     float z = m_caster->GetPositionZ();
     m_caster->UpdateAllowedPositionZ(x, y, z);
-    uint32 lowGuid = map->GenerateLocalLowGuid(HIGHGUID_GAMEOBJECT);
+    uint32 lowGuid = map->GenerateLocalLowGuid(HIGHGUID_GAMEOBJECT, gameobject_id);
     if (!pGameObj->Create(lowGuid, lowGuid, gameobject_id, map, x, y, z, m_caster->GetOrientation()))
     {
         delete pGameObj;
@@ -4369,7 +4383,7 @@ void Spell::EffectSummonPlayer(SpellEffectIndex /*eff_idx*/)
 
     WorldPacket data(SMSG_SUMMON_REQUEST, 8 + 4 + 4);
     data << m_caster->GetObjectGuid();                      // summoner guid
-    data << uint32(m_caster->GetZoneId());                  // summoner zone
+    data << uint32(m_caster->GetAreaId());                  // summoner area
     data << uint32(MAX_PLAYER_SUMMON_DELAY * IN_MILLISECONDS); // auto decline after msecs
     static_cast<Player*>(unitTarget)->GetSession()->SendPacket(data);
 }
@@ -4462,7 +4476,8 @@ void Spell::EffectActivateObject(SpellEffectIndex effIdx)
                         case 24790: npcEntry = 15305;                 break;
                     }
 
-                    gameObjTarget->SummonCreature(npcEntry, gameObjTarget->GetPositionX(), gameObjTarget->GetPositionY(), gameObjTarget->GetPositionZ(), gameObjTarget->GetAngle(m_caster), TEMPSPAWN_TIMED_OOC_OR_DEAD_DESPAWN, MINUTE * IN_MILLISECONDS);
+                    // The player using the stone is the summoner: the creature's scripts address them
+                    m_caster->SummonCreature(npcEntry, gameObjTarget->GetPositionX(), gameObjTarget->GetPositionY(), gameObjTarget->GetPositionZ(), gameObjTarget->GetAngle(m_caster), TEMPSPAWN_TIMED_OOC_OR_DEAD_DESPAWN, MINUTE * IN_MILLISECONDS);
                     gameObjTarget->SetLootState(GO_JUST_DEACTIVATED);
                     break;
                 }
@@ -4516,7 +4531,7 @@ void Spell::EffectSummonTotem(SpellEffectIndex eff_idx)
 
     Totem* pTotem = new Totem;
 
-    if (!pTotem->Create(m_caster->GetMap()->GenerateLocalLowGuid(HIGHGUID_UNIT), pos, cinfo, m_caster))
+    if (!pTotem->Create(m_caster->GetMap()->GenerateLocalLowGuid(HIGHGUID_UNIT, cinfo->Entry), pos, cinfo, m_caster))
     {
         delete pTotem;
         return;
@@ -4675,7 +4690,8 @@ void Spell::EffectInebriate(SpellEffectIndex /*eff_idx*/)
         currentDrunk = 0xFFFF;
     else
         currentDrunk += drunkMod;
-    player->SetDrunkValue(currentDrunk, m_CastItem ? m_CastItem->GetEntry() : 0);
+    Item* castItem = GetCastItem();
+    player->SetDrunkValue(currentDrunk, castItem ? castItem->GetEntry() : 0);
 }
 
 void Spell::EffectFeedPet(SpellEffectIndex eff_idx)
@@ -4745,7 +4761,9 @@ void Spell::EffectSummonObject(SpellEffectIndex eff_idx)
 
     if (ObjectGuid guid = m_caster->m_ObjectSlotGuid[slot])
     {
-        if (GameObject* obj = m_caster ? m_caster->GetMap()->GetGameObject(guid) : nullptr)
+        // the slot keeps the guid of a vanished object, which the map can give again to another unit's object
+        GameObject* obj = m_caster->GetMap()->GetGameObject(guid);
+        if (obj && obj->GetOwnerGuid() == m_caster->GetObjectGuid())
         {
             obj->SetLootState(GO_JUST_DEACTIVATED);
             m_caster->RemoveGameObject(obj, false, m_spellInfo->Id != obj->GetSpellId());
@@ -4764,7 +4782,7 @@ void Spell::EffectSummonObject(SpellEffectIndex eff_idx)
         m_caster->GetClosePoint(x, y, z, DEFAULT_WORLD_OBJECT_SIZE);
 
     Map* map = m_caster->GetMap();
-    uint32 lowGuid = map->GenerateLocalLowGuid(HIGHGUID_GAMEOBJECT);
+    uint32 lowGuid = map->GenerateLocalLowGuid(HIGHGUID_GAMEOBJECT, go_id);
     if (!pGameObj->Create(lowGuid, lowGuid, go_id, map,
                           x, y, z, m_caster->GetOrientation(), 0.0f, 0.0f, 0.0f, 0.0f, GO_ANIMPROGRESS_DEFAULT, GO_STATE_READY))
     {
@@ -5059,7 +5077,7 @@ void Spell::EffectSummonCritter(SpellEffectIndex eff_idx)
     Pet* critter = new Pet(MINI_PET);
 
     Map* map = m_caster->GetMap();
-    if (!critter->Create(map->GenerateLocalLowGuid(HIGHGUID_PET), pos, cInfo, pet_entry))
+    if (!critter->Create(map->GenerateLocalLowGuid(HIGHGUID_PET, pet_entry), pos, cInfo, pet_entry))
     {
         sLog.outError("Spell::EffectSummonCritter, spellid %u: no such creature entry %u", m_spellInfo->Id, pet_entry);
         delete critter;
@@ -5336,7 +5354,7 @@ void Spell::EffectTransmitted(SpellEffectIndex eff_idx)
     }
 
     GameObject* pGameObj = new GameObject;
-    uint32 lowGuid = cMap->GenerateLocalLowGuid(HIGHGUID_GAMEOBJECT);
+    uint32 lowGuid = cMap->GenerateLocalLowGuid(HIGHGUID_GAMEOBJECT, name_id);
     if (!pGameObj->Create(lowGuid, lowGuid, name_id, cMap,
                           fx, fy, fz, m_caster->GetOrientation()))
     {

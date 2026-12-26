@@ -775,7 +775,7 @@ struct SpellEntry
         uint32    EffectAmplitude[MAX_EFFECT_INDEX];        // 94-96
         float     EffectMultipleValue[MAX_EFFECT_INDEX];    // 97-99
         uint32    EffectChainTarget[MAX_EFFECT_INDEX];      // 100-102
-        uint32    EffectItemType[MAX_EFFECT_INDEX];         // 103-105
+        uint64    EffectItemType[MAX_EFFECT_INDEX];         // 103-105
         int32     EffectMiscValue[MAX_EFFECT_INDEX];        // 106-108
         uint32    EffectTriggerSpell[MAX_EFFECT_INDEX];     // 109-111
         float     EffectPointsPerComboPoint[MAX_EFFECT_INDEX];  // 112-114
@@ -878,6 +878,12 @@ struct SpellCastTimesEntry
     int32     CastTime;                                     // 1        m_base
     int32     CastTimePerLevel;                             // 2        m_perLevel
     int32     MinCastTime;                                  // 3        m_minimum
+};
+
+struct SpellCategoryEntry
+{
+    uint32 ID;
+    uint32 flags;
 };
 
 struct SpellFocusObjectEntry

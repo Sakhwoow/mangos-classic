@@ -147,12 +147,11 @@ void WorldSession::HandleUseItemOpcode(WorldPacket& recvPacket)
         return;
     }
 
-    _player->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_FLAG_ITEM_USE);
-
 #ifdef ENABLE_MODULES
     if (sModuleMgr.OnUseItem(pUser, pItem))
         return;
 #endif
+
 
     // Note: If script stop casting it must send appropriate data to client to prevent stuck item in gray state.
     if (!sScriptDevAIMgr.OnItemUse(pUser, pItem, targets))
@@ -303,9 +302,6 @@ void WorldSession::HandleGameObjectUseOpcode(WorldPacket& recv_data)
         return;
     }
 
-    if (obj->HasFlag(GAMEOBJECT_FLAGS, GO_FLAG_LOCKED)) // we should not allow use of a locked GO
-        return;
-
     if (obj->HasFlag(GAMEOBJECT_FLAGS, GO_FLAG_IN_USE))
         return;
 
@@ -316,18 +312,8 @@ void WorldSession::HandleGameObjectUseOpcode(WorldPacket& recv_data)
         return;
     }
 
-    // client checks this but needs recheck
-    if (obj->GetGOInfo()->CannotBeUsedUnderImmunity() && _player->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE))
+    if (!obj->CanUseNow(_player))
         return;
-
-    // code meant to be in CanUseNow
-    if (obj->GetGoType() == GAMEOBJECT_TYPE_CHAIR)
-    {
-        float x, y;
-        std::tie(x, y) = obj->GetClosestChairSlotPosition(_player);
-        if (_player->GetDistance(x, y, obj->GetPositionZ(), DIST_CALC_NONE) > 3.f * 3.f)
-            return;
-    }
 
     obj->Use(_player);
 }
@@ -388,11 +374,7 @@ void WorldSession::HandleCastSpellOpcode(WorldPacket& recvPacket)
     // client provided targets
     SpellCastTargets targets;
 
-#ifdef BUILD_DEPRECATED_PLAYERBOT
-    recvPacket >> targets.ReadForCaster(mover);
-#else
     recvPacket >> targets.ReadForCaster(_player);
-#endif
 
     // auto-selection buff level base at target level (in spellInfo)
     if (Unit* target = targets.getUnitTarget())
@@ -404,6 +386,11 @@ void WorldSession::HandleCastSpellOpcode(WorldPacket& recvPacket)
 
     if (HasMissingTargetFromClient(spellInfo))
         targets.setUnitTarget(mover->GetTarget());
+
+    if (IsAutoRepeatRangedSpell(spellInfo))
+        if (const Spell* repeatSpell = caster->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL))
+            if (spellId == repeatSpell->m_spellInfo->Id)
+                return;
 
     Spell* spell = new Spell(caster, spellInfo, TRIGGERED_NONE);
     spell->m_clientCast = true;
@@ -440,7 +427,7 @@ void WorldSession::HandleCancelAuraOpcode(WorldPacket& recvPacket)
     if (spellInfo->HasAttribute(SPELL_ATTR_NO_AURA_CANCEL))
         return;
 
-    if (spellInfo->HasAttribute(SPELL_ATTR_EX_NO_AURA_ICON))
+    if (spellInfo->HasAttribute(SPELL_ATTR_EX_NO_AURA_ICON) && !IsSpellHaveAura(spellInfo, SPELL_AURA_TRACK_RESOURCES))
         return;
 
     if (IsPassiveSpell(spellInfo))
@@ -531,6 +518,19 @@ void WorldSession::HandlePetCancelAuraOpcode(WorldPacket& recvPacket)
         pet->SendPetActionFeedback(FEEDBACK_PET_DEAD);
         return;
     }
+
+    if (spellInfo->HasAttribute(SPELL_ATTR_NO_AURA_CANCEL))
+        return;
+
+    if (spellInfo->HasAttribute(SPELL_ATTR_EX_NO_AURA_ICON) && !IsSpellHaveAura(spellInfo, SPELL_AURA_TRACK_RESOURCES))
+        return;
+
+    if (IsPassiveSpell(spellInfo))
+        return;
+
+    SpellAuraHolder* holder = pet->GetSpellAuraHolder(spellId);
+    if (!holder || !holder->IsPositive())
+        return;
 
     pet->RemoveAurasDueToSpell(spellId);
 }
