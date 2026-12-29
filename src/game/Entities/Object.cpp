@@ -1673,8 +1673,8 @@ void WorldObject::MovePositionToFirstCollision(Position& pos, float dist, float 
             transport->CalculatePassengerOffset(dest.x, dest.y, dest.z);
         }
         UpdateAllowedPositionZ(dest.x, dest.y, dest.z);
-        path.calculate(src, dest, false, true);
-        if ((path.getPathType() & PATHFIND_NOPATH) == 0)
+        // calculate() returns false before building anything (invalid coordinates), the path then stays empty
+        if (path.calculate(src, dest, false, true) && (path.getPathType() & PATHFIND_NOPATH) == 0 && !path.getPath().empty())
         {
             G3D::Vector3 result = path.getPath().back();
             destX = result.x;
