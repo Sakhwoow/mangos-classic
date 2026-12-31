@@ -917,7 +917,7 @@ ChatCommand* ChatHandler::getCommandTable()
 #ifndef BUILD_AHBOT
         { "ahbot",            SEC_GAMEMASTER,    true,  &ChatHandler::HandleAhBotCommand,                      "", NULL },
 #endif
-        { "rndbot",           SEC_GAMEMASTER,    true,  &ChatHandler::HandleRandomPlayerbotCommand,     "", NULL },
+        { "rndbot",           SEC_PLAYER,        true,  &ChatHandler::HandleRandomPlayerbotCommand,     "", NULL },
         { "bot",              SEC_PLAYER,        false, &ChatHandler::HandlePlayerbotCommand,               "", NULL },
         { "pmon",             SEC_GAMEMASTER,    true,  &ChatHandler::HandlePerfMonCommand,           "" },
 #endif
